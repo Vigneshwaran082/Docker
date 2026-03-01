@@ -1,0 +1,52 @@
+#Set-Context
+kubectl config set-context vignesh-k8n-context --cluster=docker-desktop  --user=docker-desktop --namespace=vignesh-k8n
+#Config View
+kubectl config view
+#Deleting a pod
+kubectl delete pod relay
+#Deleting a service 
+kubectl delete service relay
+# Delete pods and services with same names "baz" and "foo"
+kubectl delete pod,service baz foo
+#To Check the logs 
+kubectl logs -f repeat
+
+
+
+
+
+
+
+#Docker:
+#Run the Image
+docker run -d -p 8580:80 --name book_lib_ui book_lib_ui:latest
+#-d ==> Detach , -p ==> port
+#Build Image from Docker File
+docker build --no-cache -t NAME_TO_IMAGE -f Dockerfile .
+#-f ==> file name of docker but this is optional if file is Dockerfile , . ==> Directory of the docker file , --no-cache==> Don't use cache from local instead pull fresh
+#Docker File
+docker build -t book-library -f Dockerfile .
+#Running the docker file
+docker run -d -p 8080:8080 --name book_lib book-library:latest
+#Create Docker Network
+docker network create vignesh-docker-network
+#RUnning docker in a bridge network 
+docker run -d -p 8080:8080 --network vignesh-docker-network --name booklib book-library:latest
+#Check Network config
+docker network inspect NETWORK_NAME
+
+#******************* CREATING NETWORK **********************
+docker network create vignesh-docker-network
+
+# ******************* APPLICATION  BUILDING *********************
+cd D:\Learning\k8n\Docker\ui
+docker build --no-cache -t book_lib_ui -f Dockerfile .
+#SERVER
+cd D:\Learning\k8n\Docker\server
+docker build --no-cache -t book_lib -f Dockerfile .
+
+# ******************* APPLICATION RUNNING *************************
+docker run -d -p 8080:8080 --network vignesh-docker-network --name booklib booklib:latest
+docker run -d -p 8085:80 --network vignesh-docker-network --name booklibui booklibui:latest
+
+
