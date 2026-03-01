@@ -15,4 +15,5 @@ docker network create vignesh-docker-network
 
 # **** APPLICATION RUNNING ******
 docker run -d -p 8080:8080 --network vignesh-docker-network --name booklib booklib:latest
+
 docker run -d -p 8085:80 --network vignesh-docker-network --name booklibui booklibui:latest
