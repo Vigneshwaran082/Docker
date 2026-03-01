@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Library Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .book-card {
+            transition: transform 0.2s;
+        }
+        .book-card:hover {
+            transform: translateY(-2px);
+        }
+        .loading {
+            display: none;
+        }
+        .error-message {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="text-center mb-4">
+                    <i class="bi bi-book"></i> Book Library Management
+                </h1>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="alert alert-danger error-message" role="alert">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span id="errorText"></span>
+        </div>
+
+        <!-- Success Message -->
+        <div id="successMessage" class="alert alert-success" style="display: none;" role="alert">
+            <i class="bi bi-check-circle"></i>
+            <span id="successText"></span>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="text-center loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+
+        <!-- Add/Edit Book Form -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-plus-circle"></i>
+                            <span id="formTitle">Add New Book</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="bookForm">
+                            <input type="hidden" id="bookId" value="">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="bookName" class="form-label">Title *</label>
+                                    <input type="text" class="form-control" id="bookName" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="author" class="form-label">Author *</label>
+                                    <input type="text" class="form-control" id="author" required>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="isbn" class="form-label">ISBN</label>
+                                    <input type="text" class="form-control" disabled="true id="isbn" value="0">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="price" class="form-label">Price</label>
+                                    <input type="number" class="form-control" id="price" min="0" step="0.01">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="publishedYear" class="form-label">Published Year</label>
+                                    <input type="number" class="form-control" id="publishedYear" min="1000" max="2024">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                <textarea class="form-control" id="description" rows="3"></textarea>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save"></i>
+                                    <span id="submitButtonText">Add Book</span>
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="cancelEdit" style="display: none;">
+                                    <i class="bi bi-x-circle"></i>
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Books List -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-list"></i>
+                            Books Collection
+                        </h5>
+                        <button class="btn btn-outline-primary btn-sm" id="refreshBooks">
+                            <i class="bi bi-arrow-clockwise"></i>
+                            Refresh
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle" id="booksTable">
+                                <thead>
+                                    <tr>
+                                        <th>Book Name</th>
+                                        <th>Price</th>
+                                        <th>Author</th>
+                                        <th>ISBN</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="booksContainer">
+                                    <!-- rows loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="noBooksMessage" class="text-center text-muted" style="display: none;">
+                            <i class="bi bi-book" style="font-size: 3rem;"></i>
+                            <p class="mt-2">No books found. Add your first book!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-trash"></i>
+                        Confirm Delete
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete this book?</p>
+                    <p><strong id="deleteBookTitle"></strong></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmDelete">
+                        <i class="bi bi-trash"></i>
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // API Base URL - Update this to match your backend
+        const API_BASE_URL = '';
+
+        // Global variables
+        let currentEditId = null;
+        let deleteModal = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+			console.log("Model Loaded");
+            loadBooks();
+			console.log("Books Loaded");
+            setupEventListeners();
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('bookForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('cancelEdit').addEventListener('click', cancelEdit);
+            document.getElementById('refreshBooks').addEventListener('click', loadBooks);
+            document.getElementById('confirmDelete').addEventListener('click', confirmDelete);
+        }
+
+        // Show loading spinner
+        function showLoading() {
+            document.getElementById('loadingSpinner').style.display = 'block';
+        }
+
+        // Hide loading spinner
+        function hideLoading() {
+            document.getElementById('loadingSpinner').style.display = 'none';
+        }
+
+        // Show error message
+        function showError(message) {
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('errorMessage').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('errorMessage').style.display = 'none';
+            }, 5000);
+        }
+
+        // Show success message
+        function showSuccess(message) {
+            document.getElementById('successText').textContent = message;
+            document.getElementById('successMessage').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('successMessage').style.display = 'none';
+            }, 3000);
+        }
+
+        // Load all books
+        async function loadBooks() {
+            showLoading();
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/books`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const books = await response.json();
+                displayBooks(books);
+            } catch (error) {
+                console.error('Error loading books:', error);
+                showError('Failed to load books. Please check if the API server is running.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display books in the UI
+        function displayBooks(books) {
+            const container = document.getElementById('booksContainer');
+            const noBooksMessage = document.getElementById('noBooksMessage');
+
+            if (!books || books.length === 0) {
+				console.log("No Book to display");
+                container.innerHTML = '';
+                noBooksMessage.style.display = 'block';
+                return;
+            }
+			console.log("Books available to display");
+            noBooksMessage.style.display = 'none';
+            container.innerHTML = books.map(book => `
+                <tr>
+                    <td>${escapeHtml(book.bookName)}</td>
+                    <td>${book.price ? '$' + book.price : 'N/A'}</td>
+                    <td>${escapeHtml(book.author)}</td>
+                    <td>${book.isbn ? escapeHtml(book.isbn) : 'N/A'}</td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            <button class="btn btn-outline-primary btn-sm" onclick="editBook(${book.id})">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" onclick="deleteBook(${book.id}, '${escapeHtml(book.bookName)}')">
+                                <i class="bi bi-trash"></i> Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Handle form submission
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const formData = {
+                bookName: document.getElementById('bookName').value.trim(),
+                author: document.getElementById('author').value.trim(),
+                //isbn: document.getElementById('isbn').value.trim(),
+                price: document.getElementById('price').value ? parseFloat(document.getElementById('price').value) : null,
+                publishedYear: document.getElementById('publishedYear').value ? parseInt(document.getElementById('publishedYear').value) : null,
+                description: document.getElementById('description').value.trim()
+            };
+
+            // Remove empty fields
+            Object.keys(formData).forEach(key => {
+                if (formData[key] === '' || formData[key] === null) {
+                    delete formData[key];
+                }
+            });
+
+            try {
+                showLoading();
+                let response;
+                
+                if (currentEditId) {
+                    // Update existing book
+                    response = await fetch(`${API_BASE_URL}/api/books/${currentEditId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(formData)
+                    });
+                } else {
+                    // Create new book
+                    response = await fetch(`${API_BASE_URL}/api/books`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(formData)
+                    });
+                }
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                showSuccess(currentEditId ? 'Book updated successfully!' : 'Book added successfully!');
+                resetForm();
+                loadBooks();
+            } catch (error) {
+                console.error('Error saving book:', error);
+                showError('Failed to save book. Please try again.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Edit book
+        async function editBook(id) {
+            try {
+                showLoading();
+                const response = await fetch(`${API_BASE_URL}/api/books/${id}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const book = await response.json();
+                
+                // Populate form with book data
+                document.getElementById('bookId').value = book.id;
+                document.getElementById('bookName').value = book.bookName || '';
+                document.getElementById('author').value = book.author || '';
+                document.getElementById('price').value = book.price || '';
+                document.getElementById('publishedYear').value = book.publishedYear || '';
+                document.getElementById('description').value = book.description || '';
+                
+                // Update UI for edit mode
+                currentEditId = id;
+                document.getElementById('formTitle').textContent = 'Edit Book';
+                document.getElementById('submitButtonText').textContent = 'Update Book';
+                document.getElementById('cancelEdit').style.display = 'inline-block';
+                
+                // Scroll to form
+                document.getElementById('bookForm').scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                console.error('Error loading book for edit:', error);
+                showError('Failed to load book details.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Cancel edit
+        function cancelEdit() {
+            resetForm();
+        }
+
+        // Reset form
+        function resetForm() {
+            document.getElementById('bookForm').reset();
+            currentEditId = null;
+            document.getElementById('formTitle').textContent = 'Add New Book';
+            document.getElementById('submitButtonText').textContent = 'Add Book';
+            document.getElementById('cancelEdit').style.display = 'none';
+        }
+
+        // Delete book
+        function deleteBook(id, bookName) {
+            currentEditId = id;
+            document.getElementById('deleteBookTitle').textContent = bookName;
+            deleteModal.show();
+        }
+
+        // Confirm delete
+        async function confirmDelete() {
+            if (!currentEditId) return;
+
+            try {
+                showLoading();
+                const response = await fetch(`${API_BASE_URL}/api/books/${currentEditId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                showSuccess('Book deleted successfully!');
+                deleteModal.hide();
+                loadBooks();
+            } catch (error) {
+                console.error('Error deleting book:', error);
+                showError('Failed to delete book. Please try again.');
+            } finally {
+                hideLoading();
+                currentEditId = null;
+            }
+        }
+    </script>
+</body>
+</html>
